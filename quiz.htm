@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Quiz Game with Sounds 🎶</title>
+  <style>
+    body {
+      font-family: Arial;
+      background-color: #e6f7ff;
+      text-align: center;
+      padding: 20px;
+    }
+    .quiz-box {
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      max-width: 400px;
+      margin: auto;
+      box-shadow: 0 0 10px gray;
+    }
+    button {
+      display: block;
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: none;
+      border-radius: 10px;
+      background-color: #007BFF;
+      color: white;
+      font-size: 16px;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    #timer {
+      font-size: 18px;
+      font-weight: bold;
+      color: #ff3333;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="quiz-box">
+    <h1 id="title">Choose Your Subject 🎯</h1>
+    <div id="menu">
+      <button onclick="startQuiz('gk')">General Knowledge</button>
+      <button onclick="startQuiz('math')">Math</button>
+      <button onclick="startQuiz('science')">Science</button>
+      <h3 id="highscoreDisplay"></h3>
+    </div>
+
+    <div id="quiz" style="display:none;">
+      <h2 id="question">Question here...</h2>
+      <div id="answers"></div>
+      <p id="timer"></p>
+      <h3 id="score"></h3>
+    </div>
+  </div>
+
+  <!-- 🎵 Sound Effects -->
+  <audio id="correctSound" src="correct.mp3"></audio>
+  <audio id="wrongSound" src="wrong.mp3"></audio>
+  <audio id="bgMusic" src="bgmusic.mp3" loop></audio>
+
+  <script>
+    const quizzes = {
+      gk: [
+        { q: "What is the capital of India?", a: ["Mumbai", "New Delhi", "Kolkata"], correct: 1 },
+        { q: "Who is known as the Father of India?", a: ["Mahatma Gandhi", "Nehru", "Ambedkar"], correct: 0 },
+        { q: "Which planet is closest to the Sun?", a: ["Mercury", "Venus", "Earth"], correct: 0 },
+      ],
+      math: [
+        { q: "What is 9 × 8?", a: ["72", "64", "81"], correct: 0 },
+        { q: "What is 15 + 27?", a: ["42", "44", "40"], correct: 1 },
+        { q: "What is 100 ÷ 4?", a: ["50", "20", "25"], correct: 2 },
+      ],
+      science: [
+        { q: "What gas do plants produce?", a: ["Oxygen", "Carbon Dioxide", "Nitrogen"], correct: 0 },
+        { q: "Which planet is known as the Red Planet?", a: ["Venus", "Mars", "Jupiter"], correct: 1 },
+        { q: "Water freezes at what temperature?", a: ["0°C", "10°C", "100°C"], correct: 0 },
+      ]
+    };
+
+    let currentQuiz = [];
+    let current = 0;
+    let score = 0;
+    let timer;
+    let timeLeft = 10;
+
+    // 🎵 Load audio
+    const correctSound = document.getElementById("correctSound");
+    const wrongSound = document.getElementById("wrongSound");
+    const bgMusic = document.getElementById("bgMusic");
+
+    // 🏆 Load high score
+    let highScore = localStorage.getItem("highScore") || 0;
+    document.getElementById("highscoreDisplay").innerText = `🏆 High Score: ${highScore}`;
+
+    function startQuiz(subject) {
+      currentQuiz = quizzes[subject];
+      current = 0;
+      score = 0;
+      document.getElementById("menu").style.display = "none";
+      document.getElementById("title").innerText = subject.toUpperCase() + " Quiz";
+      document.getElementById("quiz").style.display = "block";
+      bgMusic.play(); // 🎵 start background music
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      document.getElementById("question").innerText = currentQuiz[current].q;
+      const answersDiv = document.getElementById("answers");
+      answersDiv.innerHTML = "";
+      currentQuiz[current].a.forEach((answer, index) => {
+        const btn = document.createElement("button");
+        btn.innerText = answer;
+        btn.onclick = () => checkAnswer(index);
+        answersDiv.appendChild(btn);
+      });
+      document.getElementById("score").innerText = `Score: ${score}`;
+      startTimer();
+    }
+
+    function startTimer() {
+      clearInterval(timer);
+      timeLeft = 10;
+      document.getElementById("timer").innerText = `⏱️ Time Left: ${timeLeft}s`;
+      timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById("timer").innerText = `⏱️ Time Left: ${timeLeft}s`;
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          wrongSound.play(); // ❌ play wrong sound
+          alert("⏰ Time’s up!");
+          nextQuestion();
+        }
+      }, 1000);
+    }
+
+    function checkAnswer(selected) {
+      clearInterval(timer);
+      if (selected === currentQuiz[current].correct) {
+        score++;
+        correctSound.play(); // ✅ play correct sound
+        alert("✅ Correct!");
+      } else {
+        wrongSound.play(); // ❌ play wrong sound
+        alert("❌ Wrong!");
+      }
+      nextQuestion();
+    }
+
+    function nextQuestion() {
+      current++;
+      if (current < currentQuiz.length) {
+        loadQuestion();
+      } else {
+        endGame();
+      }
+    }
+
+    function endGame() {
+      clearInterval(timer);
+      bgMusic.pause(); // 🎵 stop background music
+      bgMusic.currentTime = 0;
+      document.getElementById("question").innerText = "🎉 Game Over!";
+      document.getElementById("answers").innerHTML = `<button onclick="goHome()">Go Back</button>`;
+      document.getElementById("timer").innerText = "";
+      document.getElementById("score").innerText = `Final Score: ${score}/${currentQuiz.length}`;
+
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem("highScore", highScore);
+        alert("🏆 New High Score!");
+      }
+    }
+
+    function goHome() {
+      document.getElementById("menu").style.display = "block";
+      document.getElementById("quiz").style.display = "none";
+      document.getElementById("title").innerText = "Choose Your Subject 🎯";
+      document.getElementById("highscoreDisplay").innerText = `🏆 High Score: ${highScore}`;
+    }
+  </script>
+</body>
+</html>
